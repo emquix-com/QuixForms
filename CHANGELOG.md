@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.5 — sandboxed notification delivery candidate
+
+New entries record email attempts per notification. Open **Email history** in
+the inbox to review recipients, subjects, timestamps and outcomes. An admin can
+retry a failed notification using its submission-time snapshot. If the provider
+returned an error, verify the failure in its log before retrying. An interrupted
+attempt stays unconfirmed. Older entries retain their original summary.
+
 ## 0.1.4 — EmDash 1.5.x through 1.7.x registry candidate
 
 Sandboxed Core adds support for EmDash 1.5.x, 1.6.x and 1.7.x alongside the existing 1.3.x range starting at 1.3.1. Core passed the typecheck and Worker Loader integration suite on EmDash 1.5.0, 1.6.0 and 1.7.0.

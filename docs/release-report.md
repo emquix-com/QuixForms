@@ -1,5 +1,39 @@
 # QuixForms release verification
 
+## 2026-12-07 — sandboxed 0.1.5 email delivery candidate
+
+Compatibility-only 0.1.4 is preserved at local commit `ba54009`. Its registry
+archive still matches the checksum below. Both candidates await release approval.
+
+Open **Submissions → Open → Email history** for a new entry. Core records the
+original notification settings in the existing form snapshot. Each notification
+keeps its total attempt count and the latest ten attempts, including the time,
+initiator and host outcome. Disabled and unmatched notifications have a skip reason.
+Older entries retain their original summary and have no retry action.
+
+A send requires a successful conditional write on the entry. A retry uses the
+saved recipient, subject, template and accepted answers. If the email service
+reports an error, the admin must verify the failure with the provider before
+retrying. A persisted attempt with no recorded outcome stays unconfirmed.
+Public submission replays return the original acceptance without sending again.
+The host can complete an email call without providing a recipient delivery receipt.
+
+- Workspace typecheck, 94 unit tests and 16 Chromium fixture tests passed.
+  Unit tests cover mixed outcomes, concurrent retries and moderation, interrupted
+  storage writes, bounded history, original recipients and older entries.
+- Nine Worker Loader integration tests passed on each of EmDash 1.3.1, 1.5.0,
+  1.6.0 and 1.7.0 with the matching Cloudflare adapter. Tests exercised the
+  authenticated inbox retry, capture by the email transport, stale action replay
+  and denial of the private retry route to unauthenticated and subscriber users.
+- The official CLI validated the manifest and the 26,965-byte registry archive.
+  Its 82,306-byte backend exposes a private POST retry route requiring
+  `plugins:manage`. The two existing capabilities and Turnstile host allowlist
+  are preserved. Archive SHA-256:
+  `e4d76bee31f4e5dce45923d02ab7523342e7eef4a86e1467c24905e98d155bc9`.
+- Local email tests use the host's capturing transport. Live provider delivery,
+  signed registry installation of 0.1.5 and a deployed Cloudflare Worker remain
+  unverified.
+
 ## 2026-12-07 — EmDash 1.5.x through 1.7.x compatibility candidate
 
 Sandboxed Core 0.1.4 declares `>=1.3.1 <1.4.0 || >=1.5.0 <1.8.0` for registry

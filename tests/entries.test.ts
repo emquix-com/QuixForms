@@ -85,6 +85,12 @@ it("renders valid inbox and bounded entry details", async () => {
     expect(JSON.stringify(result).length).toBeLessThan(256 * 1024);
   }
 });
+it("keeps historical summary-only entries readable without offering a resend", async () => {
+  const view = await entryAction(context(), "delivery:contact:" + key, {}, 0, "admin");
+  expect(validateBlocks(view.blocks)).toEqual({ valid: true, errors: [] });
+  expect(JSON.stringify(view.blocks)).toContain("overall notification status: sent");
+  expect(JSON.stringify(view.blocks)).not.toContain("retryemail");
+});
 it("requires Trash and the current revision for permanent erasure", async () => {
   const { eraseEntry } = await import("../packages/sandboxed/src/entries");
   expect(

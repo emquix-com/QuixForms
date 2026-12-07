@@ -55,7 +55,7 @@ const renderAdmin: Extract<
       return editor(c, f.id);
     }
     if (
-      ["entries", "inbox", "entry", "entryupdate", "entryexport"].includes(op)
+      ["entries", "inbox", "entry", "entryupdate", "entryexport", "delivery", "retryemail"].includes(op)
     )
       return await entryAction(
         c,

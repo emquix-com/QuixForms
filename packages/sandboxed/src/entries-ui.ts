@@ -1,5 +1,7 @@
 import type { PluginContext } from "emdash/plugin";
 import type { Block, BlockResponse, ButtonElement } from "@emdash-cms/blocks";
+import { retryDelivery, sendAction } from "./deliveries";
+import type { AttemptResult } from "./entries";
 import {
   entryQuery,
   listEntries,
@@ -198,6 +200,7 @@ export async function entryDetail(
       type: "actions",
       elements: [
         button("Back to inbox", "inbox:" + id),
+        button("Email history", "delivery:" + id + ":" + key),
         ...(page > 0
           ? [button("Previous fields", `entry:${id}:${key}:${page - 1}`)]
           : []),
@@ -212,6 +215,117 @@ export async function entryDetail(
     ...(notice ? { toast: { type: "info" as const, message: notice } } : {}),
   };
 }
+const outcomeText: Record<AttemptResult, string> = {
+  unconfirmed: "Outcome unconfirmed — sending or interrupted",
+  sent: "Email request completed by EmDash",
+  "no-provider": "Failed — email service unavailable",
+  "invalid-message": "Failed — message could not be prepared",
+  "provider-error": "Send error — check the provider log",
+};
+
+async function deliveryHistory(
+  c: PluginContext,
+  id: string,
+  key: string,
+  index: number,
+  notice?: string,
+): Promise<BlockResponse> {
+  const row = await readEntry(c, { id, key });
+  if (!row) return entryDetail(c, id, key);
+  const entry = row.value;
+  const delivery = entry.deliveries?.[index];
+  const config = entry.form.notifications?.[index];
+  const blocks: Block[] = [{ type: "header", text: "Email delivery history" }];
+  const nav = [button("Back to entry", "entry:" + id + ":" + key)];
+  if (!entry.deliveries) {
+    blocks.push({
+      type: "section",
+      text:
+        "This older entry has only an overall notification status: " +
+        entry.notification +
+        ".",
+    });
+  } else if (delivery && config) {
+    const last = delivery.attempts.at(-1)?.result;
+    blocks.push({
+      type: "fields",
+      fields: [
+        {
+          label: "Notification",
+          value: index + 1 + " of " + entry.deliveries.length,
+        },
+        { label: "Recipient", value: config.to },
+        { label: "Subject", value: config.subject },
+        {
+          label: "Status",
+          value:
+            delivery.skipped === "disabled"
+              ? "Skipped — disabled"
+              : delivery.skipped === "condition"
+                ? "Skipped — condition did not match"
+                : last
+                  ? outcomeText[last]
+                  : "No attempt recorded",
+        },
+      ],
+    });
+    if (delivery.count > delivery.attempts.length)
+      blocks.push({
+        type: "context",
+        text: "Showing the latest 10 of " + delivery.count + " attempts.",
+      });
+    for (const [i, attempt] of delivery.attempts.entries()) {
+      const number = delivery.count - delivery.attempts.length + i + 1;
+      blocks.push({
+        type: "section",
+        text:
+          `#${number} · ${attempt.at} · ${attempt.actor}\n${outcomeText[attempt.result]}` +
+          (attempt.confirmedFailure
+            ? "\nPrevious failure verified before retry."
+            : ""),
+      });
+    }
+    const action = sendAction(delivery);
+    if (action && entry.form.schemaVersion === 1) {
+      const verify = action === "verify";
+      const label = action === "start" ? "Send unsent email" : "Retry email";
+      nav.push({
+        ...button(label, "retryemail:" + id + ":" + key, {
+          index,
+          revision: row.revision,
+          confirmedFailure: verify,
+        }),
+        confirm: {
+          title: label + "?",
+          text: verify
+            ? "Check your provider’s log first. Retry only if the previous message was not accepted."
+            : "Send the original notification to " + config.to + "?",
+          confirm: verify ? "Verified failed — retry" : "Send",
+          deny: "Cancel",
+        },
+      });
+    }
+    if (index > 0)
+      nav.push(
+        button(
+          "Previous notification",
+          "delivery:" + id + ":" + key,
+          index - 1,
+        ),
+      );
+    if (index + 1 < entry.deliveries.length)
+      nav.push(
+        button("Next notification", "delivery:" + id + ":" + key, index + 1),
+      );
+  } else {
+    blocks.push({ type: "section", text: "No notification to show." });
+  }
+  blocks.push({ type: "actions", elements: nav });
+  return {
+    blocks,
+    ...(notice ? { toast: { type: "info" as const, message: notice } } : {}),
+  };
+}
 export async function entryAction(
   c: PluginContext,
   action: string,
@@ -220,6 +334,23 @@ export async function entryAction(
   authorId: string,
 ): Promise<BlockResponse> {
   const [op, id, key, revision, kind] = action.split(":");
+  if (op === "delivery")
+    return deliveryHistory(c, id, key, typeof value === "number" ? value : 0);
+  if (op === "retryemail") {
+    const args = value && typeof value === "object" ? value : {};
+    const result = await retryDelivery(c, { ...args, id, key }, authorId);
+    const index =
+      "index" in args && typeof args.index === "number" ? args.index : 0;
+    return deliveryHistory(
+      c,
+      id,
+      key,
+      index,
+      result.ok
+        ? "Attempt recorded."
+        : "Could not retry. Review the current delivery history.",
+    );
+  }
   if (op === "entries" || op === "inbox")
     return inbox(
       c,

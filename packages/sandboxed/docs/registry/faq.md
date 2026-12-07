@@ -22,7 +22,7 @@ Yes. Plain-text bodies support `{all_fields}`, `{form_title}` and `{entry_refere
 
 ## Why was an entry stored but no email arrived?
 
-An accepted entry is retained even if notification delivery fails. Check the notification's enabled state, conditions, recipient and your site's email provider. Delivery retries and detailed attempt logs are not included. Replaying the same accepted request does not resend its email.
+In Core 0.1.5, open the entry’s **Email history**. Check the recipient and outcome, then retry a failed email. Verify provider errors in the provider log first. An interrupted attempt stays unconfirmed. Older entries show only the summary.
 
 ## What happens when I edit a published form?
 

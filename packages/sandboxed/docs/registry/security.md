@@ -11,6 +11,6 @@ CAPTCHA is optional. Without both Turnstile keys, submissions do not require a b
 
 The separate renderer and Advanced editor run as native site dependencies and have a different trust boundary; they are not installed by this registry bundle.
 
-Collect only necessary information, provide your own privacy notice, protect exports and configure retention appropriate to your site. No automatic retention or compliance certification is included. Notification delivery is attempted once; stored entries survive delivery failures.
+Collect only necessary information, provide your own privacy notice, protect exports and configure retention appropriate to your site. No automatic retention or compliance certification is included. Stored entries survive email failures. Manual retries require plugin-management permission and use the original notification. Provider error details stay out of the entry.
 
 See the [security policy](https://github.com/emquix-com/QuixForms/security/policy) and [report vulnerabilities privately](https://github.com/emquix-com/QuixForms/security/advisories/new). Do not put secrets, credentials or submission records in public issues.

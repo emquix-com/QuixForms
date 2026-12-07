@@ -238,6 +238,7 @@ an outstanding feature.
 - [ ] Open a second editor, save different changes, then save the stale editor. It must report a conflict instead of overwriting newer changes.
 - [ ] Public Astro form: correct responsive rendering, keyboard labels and errors, multi-step Back/Next, conditional fields, server rejection of invalid input and successful stored submission with real CAPTCHA.
 - [ ] Retry after a lost response; exactly one stored entry and one notification attempt. Different answers must not reuse an accepted submission key.
+- [ ] In Core 0.1.5, open an entry with two notifications and select **Email history**. Check the recipient, subject, skip reason or latest attempts for each. Correct an email transport failure, verify the failed message in the provider log, and retry only that notification. Repeat the old action from a second tab and check the provider received one retry. A pre-0.1.5 entry should show its historical summary.
 - [ ] Entries: read/unread, star, reference-prefix search, filters, pagination, notes, spam/trash/restore, page CSV/JSON and React’s Export all CSV/JSON. Export values beginning with `=`, `+`, `-`, `@` must not run spreadsheet formulas.
 - [ ] Permanent erasure requires Trash and confirmation. Verify the entry and notes are absent afterward.
 - [ ] Signed-out/non-admin users cannot read forms' private configuration, entries or exports. Public definitions must omit notification recipients.

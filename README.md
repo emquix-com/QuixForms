@@ -48,6 +48,10 @@ Both editors support plain-text notification message bodies with `{all_fields}`,
 `{form_title}` and `{entry_reference}` tags. Leave the body blank to send all
 accepted answers automatically.
 
+In the 0.1.5 sandboxed inbox, open a submission and select **Email history**.
+Each notification shows its original recipient, subject and latest ten attempts.
+Admins can retry one failed email after checking the cause.
+
 ## Documentation
 
 - [Architecture and verified host contracts](docs/architecture.md)

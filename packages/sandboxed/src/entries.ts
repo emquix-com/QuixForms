@@ -2,8 +2,29 @@ import * as z from "@emquix/quixforms-engine/schema";
 import type { PluginContext } from "emdash/plugin";
 import type { StorageCollection } from "emdash";
 import { idSchema, type Form, type Values } from "@emquix/quixforms-engine";
-import type { Entry } from "@emquix/quixforms-engine/submissions";
-export type { Entry } from "@emquix/quixforms-engine/submissions";
+import type { Entry as Submission } from "@emquix/quixforms-engine/submissions";
+export type AttemptResult =
+  | "unconfirmed"
+  | "sent"
+  | "no-provider"
+  | "invalid-message"
+  | "provider-error";
+export interface DeliveryAttempt {
+  id: string;
+  at: string;
+  result: AttemptResult;
+  actor: string;
+  confirmedFailure?: boolean;
+}
+export interface Delivery {
+  skipped?: "disabled" | "condition";
+  count: number;
+  attempts: DeliveryAttempt[];
+}
+export interface Entry extends Submission {
+  // One slot per notification in the immutable submission-time form snapshot.
+  deliveries?: Delivery[];
+}
 export const entries = (c: PluginContext) =>
   c.storage.entries as StorageCollection<Entry>;
 export const entryKey = z

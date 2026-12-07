@@ -201,6 +201,7 @@ it("enforces authentication, permission and CSRF at the production dispatcher", 
       "revisions/restore",
       "entries/update",
       "entries/erase",
+      "entries/retry-notification",
     ]) {
       expect(
         (
@@ -244,6 +245,41 @@ it("enforces authentication, permission and CSRF at the production dispatcher", 
     await host.dispose();
   }
 });
+it("retries one stored failure from the sandboxed inbox and preserves the attempt history", async () => {
+  const host = await createPluginRuntimeTestHost();
+  try {
+    const user = await host.fixtures.user({ email: "owner@example.com", role: "admin" });
+    const id = "contact";
+    const key = id + "_00000000-0000-4000-8000-000000000001";
+    const at = "2026-12-01T10:00:00Z";
+    await host.fixtures.plugin.storage("entries", key, {
+      formId: id, createdAt: at, values: { name: "Jane" }, notification: "failed",
+      form: { schemaVersion: 1, id, title: "Contact", fields: [{ id: "name", label: "Name", type: "text" }],
+        notifications: [{ to: "team@example.com", subject: "Contact" }] },
+      deliveries: [{ count: 1, attempts: [{ at, actor: "submission", result: "provider-error" }] }],
+    });
+    const detail = await host.admin.act("/forms", "entry:" + id + ":" + key, { user });
+    expect(JSON.stringify(detail.blocks)).toContain("Email history");
+    const history = await host.admin.act("/forms", "delivery:" + id + ":" + key, { user });
+    const actions = history.blocks.find(block => block.type === "actions");
+    const retry = actions?.elements.find(el => el.type === "button" && el.label === "Retry email");
+    if (retry?.type !== "button") throw new Error("Missing retry action");
+    expect(retry.confirm?.text).toContain("provider");
+    const result = await host.admin.act("/forms", retry.action_id, { user, value: retry.value });
+    expect(JSON.stringify(result.blocks)).toContain("Email request completed by EmDash");
+    expect(JSON.stringify(result.blocks)).not.toContain("Retry email");
+    await host.admin.act("/forms", retry.action_id, { user, value: retry.value });
+    expect(await host.inspect.email()).toMatchObject([{ to: "team@example.com", subject: "Contact", text: "Name: Jane" }]);
+    expect(await host.transport.invokeRoute("entries/read", { id, key })).toMatchObject({
+      value: { notification: "sent", deliveries: [{ count: 2, attempts: [
+        { result: "provider-error" }, { result: "sent", confirmedFailure: true, actor: user.id },
+      ] }] },
+    });
+  } finally {
+    await host.dispose();
+  }
+});
+
 it("stores one accepted submission through runtime routes with a stubbed CAPTCHA provider", async () => {
   const host = await createPluginRuntimeTestHost({
     site: { url: "https://forms.example.com" },
@@ -344,6 +380,16 @@ it("stores one accepted submission through runtime routes with a stubbed CAPTCHA
       id: "contact",
       key: entryKey,
     })) as { revision: string };
+    expect(row).toMatchObject({
+      value: {
+        notification: "sent",
+        deliveries: [
+          { count: 1, attempts: [{ result: "sent", actor: "submission" }] },
+          { count: 0, skipped: "disabled" },
+          { count: 0, skipped: "condition" },
+        ],
+      },
+    });
     expect(
       await host.transport.invokeRoute("entries/update", {
         id: "contact",

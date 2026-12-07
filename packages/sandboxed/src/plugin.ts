@@ -8,14 +8,13 @@ import {
   parseForm,
   template,
   validate,
-  evaluate,
   exportCsv,
   idSchema,
   type Form,
 } from "@emquix/quixforms-engine";
 import { eraseEntry } from "./entries";
 import { admin } from "./ui";
-import { notificationMessage } from "@emquix/quixforms-engine/submissions";
+import { aggregate, attemptDelivery, planDeliveries, retryDelivery } from "./deliveries";
 import { digest, allowSubmission } from "./abuse";
 import type { Entry } from "./entries";
 import { listEntries, readEntry, updateEntry, entriesCsv } from "./entries";
@@ -278,13 +277,15 @@ const plugin: SandboxedPlugin = {
             return { ok: false, error: "BOT_CHECK" };
           }
         }
+        const deliveries = planDeliveries(form, checked.values);
         const created = await c.storage.entries.compareAndSet(key, null, {
           fingerprint,
           formId: x.id,
           form,
           values: checked.values,
           createdAt: new Date().toISOString(),
-          notification: "pending",
+          notification: aggregate(deliveries),
+          deliveries,
           status: "inbox",
           read: false,
           starred: false,
@@ -297,32 +298,15 @@ const plugin: SandboxedPlugin = {
             ? { ok: true, reference: key, message: winner.form.confirmation }
             : { ok: false, error: "IDEMPOTENCY_CONFLICT" };
         }
-        let failed = false,
-          attempted = 0;
-        for (const n of form.notifications) {
-          if (n.enabled === false || !evaluate(n.when, checked.values))
-            continue;
-          attempted++;
+        for (const [index, delivery] of deliveries.entries()) {
+          if (delivery.skipped) continue;
           try {
-            if (!c.email) throw 0;
-            await c.email.send({
-              to: n.to,
-              subject: n.subject,
-              text: notificationMessage(form, n.body, checked.values, key),
-            });
+            await attemptDelivery(c, { id: x.id, key, index }, "submission");
           } catch {
-            failed = true;
+            // The entry is accepted. A persisted, unfinished attempt cannot be resent.
+            continue;
           }
         }
-        // A secondary status write must never turn an accepted entry into a failure.
-        try {
-          await c.storage.entries.updateIf(key, {
-            where: { notification: "pending" },
-            set: {
-              notification: failed ? "failed" : attempted ? "sent" : "skipped",
-            },
-          });
-        } catch {}
         return { ok: true, reference: key, message: form.confirmation };
       },
     },
@@ -347,6 +331,12 @@ const plugin: SandboxedPlugin = {
           return { ok: false, error: "INVALID_UPDATE" };
         }
       },
+    },
+    "entries/retry-notification": {
+      methods: ["POST"],
+      permission: "plugins:manage",
+      request: { body: "json", maxBytes: 4096 },
+      handler: (r, c) => retryDelivery(c, r.input, r.user?.id ?? "machine"),
     },
     export: {
       methods: ["GET"],
