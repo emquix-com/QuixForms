@@ -21,7 +21,7 @@ import Form from '@emquix/quixforms-astro/Form.astro';
 <Form id="YOUR_PUBLISHED_FORM_ID" pluginId="YOUR_INSTALLED_PLUGIN_ID" />
 ```
 
-The renderer is not on npm yet. Build its local tarballs using the [source installation guide](https://github.com/emquix-com/QuixForms/blob/main/docs/manual-testing.md), which includes dynamic-route and contact-page examples.
+Download the [matching 0.1.5 source](https://github.com/emquix-com/QuixForms/tree/v0.1.5) and follow the [Astro companion setup](https://github.com/emquix-com/QuixForms/blob/v0.1.5/packages/astro/README.md) to build and install its local tarballs.
 
 Copy both IDs from Core's **Embed & setup**. Registry installs receive a generated plugin ID, different from the slug. Renderer 0.1.1 supports `pluginId`; config-managed installs default to `quixforms`.
 

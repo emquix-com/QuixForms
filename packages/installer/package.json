@@ -2,6 +2,12 @@
   "name": "@emquix/quixforms-cli",
   "version": "0.1.0",
   "private": true,
+  "quixformsVersions": {
+    "@emquix/quixforms-engine": "0.1.0",
+    "@emquix/quixforms-astro": "0.1.1",
+    "@emquix/quixforms-advanced": "0.1.0",
+    "@emquix/quixforms-core-plugin": "0.1.5"
+  },
   "type": "module",
   "license": "MIT",
   "author": {

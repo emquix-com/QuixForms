@@ -5,6 +5,18 @@
 Sandboxed Core 0.1.5 remains unpublished. The 0.1.4 release and installation
 evidence appears below.
 
+Release-readiness review of `3b4ce0d` on 2026-12-07 confirmed the archive hash
+below. The public Git remote advertised only `main` at `4c82784`, with no tags.
+The advertised source-install instructions therefore point to a revision without
+the companion’s `@emquix/quixforms-astro/pages` export.
+
+On the disposable EmDash 1.3.1 site, both documented installer dry runs against
+the initial candidate’s `artifacts/` failed. `--with-core` could not select the Astro
+companion and `--core-only` could not select Core. The installer filters every
+artifact to version 0.1.0 in that revision, while the kit contains renderer 0.1.1 and Core 0.1.5.
+These failures affect source installation through the CLI. The EmDash registry
+installs the sandboxed Core through its own installer.
+
 Core and Advanced edit a private working copy. A revision-checked publication
 promotes it atomically. The public definition, validation, notification routing
 and entry snapshot all use the last published form. Its storage slot is the

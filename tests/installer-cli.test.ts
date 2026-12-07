@@ -11,6 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve, delimiter } from "node:path";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import installer from "../packages/installer/package.json";
 const cli = resolve("packages/installer/src/cli.mjs");
 function fixture(fail = false) {
   const dir = mkdtempSync(join(tmpdir(), "qf-installer-"));
@@ -66,6 +68,26 @@ it("dry run performs no command or writes", () => {
     );
     expect(existsSync(join(f.dir, ".quixforms"))).toBe(false);
     expect(existsSync(join(f.dir, "package-lock.json"))).toBe(false);
+  } finally {
+    f.cleanup();
+  }
+});
+it("selects mixed package versions from a kit and rejects a changed tarball", () => {
+  const f = fixture();
+  try {
+    const packages = ["core", "astro", "advanced-builder", "sandboxed"].map(folder =>
+      JSON.parse(readFileSync(resolve("packages", folder, "package.json"), "utf8")));
+    const artifacts = packages.map(({name, version}) => {
+      const file = name.slice(1).replace("/", "-") + "-" + version + ".tgz";
+      writeFileSync(join(f.dir, file), name);
+      return {package: name, version, file, sha256: createHash("sha256").update(name).digest("hex")};
+    });
+    expect(installer.quixformsVersions).toEqual(Object.fromEntries(packages.map(p => [p.name, p.version])));
+    writeFileSync(join(f.dir, "checksums.json"), JSON.stringify(artifacts));
+    const run = () => f.run("install", "--with-core", "--artifacts", f.dir, "--dry-run");
+    expect(run().status).toBe(0);
+    writeFileSync(join(f.dir, artifacts[1].file), "changed");
+    expect(run().stderr).toContain("Checksum mismatch");
   } finally {
     f.cleanup();
   }

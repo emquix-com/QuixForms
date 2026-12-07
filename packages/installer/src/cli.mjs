@@ -176,16 +176,19 @@ try {
         "@emquix/quixforms-advanced",
         ...(withCore ? ["@emquix/quixforms-core-plugin"] : []),
       ];
-  let specs = wanted.map((n) => n + "@0.1.0");
+  const { quixformsVersions } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  let specs = wanted.map((name) => name + "@" + quixformsVersions[name]);
   const artifactDir = value("--artifacts");
   if (artifactDir) {
     const dir = resolve(artifactDir),
       artifacts = JSON.parse(read(join(dir, "checksums.json")));
     specs = wanted.map((name) => {
-      const item = artifacts.find(
-        (a) => a.package === name && a.version === "0.1.0",
-      );
-      if (!item || item.file.includes("/") || item.file.includes("\\"))
+      const matches = artifacts.filter((a) => a.package === name);
+      if (matches.length !== 1)
+        throw new Error("Expected one kit artifact for " + name);
+      const [item] = matches;
+      if (typeof item.version !== "string" || !/^\d+\.\d+\.\d+$/.test(item.version) ||
+          item.file !== name.slice(1).replace("/", "-") + "-" + item.version + ".tgz")
         throw new Error("Missing or unsafe artifact for " + name);
       const path = join(dir, item.file);
       if (hash(readFileSync(path)) !== item.sha256)

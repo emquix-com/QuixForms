@@ -1,4 +1,4 @@
-# QuixForms 0.1.1 manual acceptance kit
+# QuixForms 0.1.5 manual acceptance kit
 
 Sandboxed Core is published in the EmDash registry. Native packages are source-installed; this guide also covers local acceptance checks. Test with synthetic data in a separate site. The release report lists unresolved gates. Both interfaces use the same sandboxed Core; “installed/native” adds a React authoring interface, not a second backend.
 
@@ -19,13 +19,13 @@ npm run pack:candidate
 npm run bundle:candidate
 ```
 
-`artifacts/` contains five npm tarballs, `checksums.json`, and the official `quixforms-0.1.1.tar.gz` registry bundle. The CLI verifies the npm artifact checksums before installation. The locally built bundle is unsigned; for a signed registry installation, search for `@emquix.com/quixforms` in EmDash Registry. Do not replace EmDash's registry verification with an arbitrary upload endpoint.
+`artifacts/` contains five npm tarballs, `checksums.json`, and the official `quixforms-0.1.5.tar.gz` registry bundle. The CLI verifies the npm artifact checksums before installation. The locally built bundle is unsigned; for a signed registry installation, search for `@emquix.com/quixforms` in EmDash Registry. Do not replace EmDash's registry verification with an arbitrary upload endpoint.
 
 If you received the assembled test archive, extract it and install its local CLI into your test site:
 
 ```sh
-npm install /absolute/path/quixforms-0.1.1-manual-test/artifacts/emquix-quixforms-cli-0.1.0.tgz
-npx quixforms install --artifacts /absolute/path/quixforms-0.1.1-manual-test/artifacts --core-only --dry-run
+npm install /absolute/path/quixforms-0.1.5-manual-test/artifacts/emquix-quixforms-cli-0.1.0.tgz
+npx quixforms install --artifacts /absolute/path/quixforms-0.1.5-manual-test/artifacts --core-only --dry-run
 ```
 
 Remove `--dry-run` to install; substitute `--with-core` for the full installation. These commands use the local CLI package, not an unpublished npm registry name. `npm run kit:candidate` assembles the archive from a source checkout. CI also attaches it as a downloadable workflow artifact after checks pass.
