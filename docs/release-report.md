@@ -1,11 +1,23 @@
 # QuixForms release verification
 
-## 2026-12-07 — EmDash 1.5.x through 1.7.x compatibility candidate
+## 2026-12-07 — sandboxed Core 0.1.4 compatibility release
 
 Sandboxed Core 0.1.4 declares `>=1.3.1 <1.4.0 || >=1.5.0 <1.8.0` for registry
 installs and updates. The native Advanced editor and installer target 1.3.1.
-Registry publication awaits release approval. Signed installations on the new
-host versions and a deployed Cloudflare Worker remain unverified.
+The [EmDash registry](https://plugins.emdashcms.com/plugins/@emquix.com/quixforms)
+published 0.1.4 under `@emquix.com`. The registry assigned `listing-passed` to
+release CID `bafyreich6abhg3cf4c5jp33r52o5x5ntd5e7kaw5phrylrvmsf44pmn3qe`.
+The 25,504-byte publisher download has SHA-256
+`e67b9824936f77cb90afcae816b872aebaa366678881f43a6624d81b7a983b23`.
+Its manifest, backend and README each matched the candidate archive byte for byte.
+
+A fresh local EmDash 1.7.0 site with SQLite and the official workerd sandbox
+verified that signed release through the admin registry API. After permission
+consent, the install endpoint returned HTTP 201 for version 0.1.4 and plugin ID
+`r_4xtayw3d6d2fhnyc`. The authenticated forms list returned HTTP 200 with zero
+forms, and the admin builder displayed **Create form**. The result was posted to
+[issue #1](https://github.com/emquix-com/QuixForms/issues/1#issuecomment-7481771546).
+Signed registry installs on 1.5.0 and 1.6.0 and a deployed Cloudflare Worker remain unverified.
 
 Each run used the matching EmDash, Block Kit and Cloudflare adapter, with the
 official local Worker Loader and D1 harness.
