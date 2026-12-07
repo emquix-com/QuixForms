@@ -6,7 +6,7 @@ Yes. Core, the Astro renderer and the optional Advanced editor are free and MIT 
 
 ## Does installing Core put a form on my website?
 
-No. Core provides the sandboxed backend, admin builder and inbox. Your site needs the separate Astro/React renderer integration to display a public form. The setup screen provides the form ID and component code.
+Install the Astro/React companion to display public forms. Core's **Embed & setup** provides the form link, iframe and component code.
 
 ## Do I need Advanced?
 

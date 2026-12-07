@@ -12,13 +12,11 @@
 
 ## 0.1.3 — screenshot gallery
 
-- Added real screenshots of the sandboxed builder and submissions inbox.
-- Demonstration submissions use synthetic data; no runtime or permission changes.
+- Added builder and inbox screenshots using synthetic submissions.
 
 ## 0.1.2 — registry artwork
 
-- Added the EmQuix Forms family icon and a wide featured banner.
-- Branding only: form behavior, permissions and host compatibility are unchanged.
+- Added the EmQuix Forms icon and featured banner.
 
 ## 0.1.1 — registry renderer connection
 
