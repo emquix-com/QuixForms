@@ -6,7 +6,7 @@ Build and manage forms from EmDash's native admin controls. Start from 15 ready-
 
 - 15 field types, including contact details, choices, consent, sections and page breaks.
 - Nested visibility, conditional-required and notification routing rules.
-- Draft/published status, duplication and revision restoration.
+- Private working drafts, explicit publication, duplication and revision restoration.
 - Plain-text email notifications with customizable bodies and answer, form-name and reference tags.
 - Entry notes, read/star controls, spam/trash/restore and CSV/JSON export.
 - Optional Cloudflare Turnstile, server validation, honeypot rejection and rate limits.
@@ -17,4 +17,4 @@ The registry plugin provides the builder, backend and inbox. Displaying a form o
 
 The optional Advanced visual editor is also free and developed in the same public repository. It is separate from this sandboxed registry package.
 
-Payments, uploads, signatures, autoresponders, integrations and automatic retention are not included. Published form edits take effect when saved; there is no separate unpublished copy of a published form.
+Payments, uploads, signatures, autoresponders, integrations and automatic retention are not included.

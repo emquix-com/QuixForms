@@ -26,7 +26,7 @@ In Core 0.1.5, open the entry’s **Email history**. Check the recipient and out
 
 ## What happens when I edit a published form?
 
-Saved changes update the live definition immediately. Unpublish before editing privately. Restoring a revision creates a draft; existing submissions keep their original form snapshot.
+In 0.1.5, editing or restoring a revision saves a working draft. Visitors keep seeing and submitting the last published form until you choose **Publish changes**. **Unpublish** takes the public form offline and retains the draft and entries. Existing submissions keep their original form snapshot.
 
 ## What is not included?
 

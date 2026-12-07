@@ -8,7 +8,11 @@ Open **QuixForms** in the sidebar to create, edit and publish forms. The optiona
 
 ## Public forms require a renderer
 
-Core alone does not display public forms. Install the separate renderer into your Astro site, register React, add this component to a server-rendered page, then rebuild/redeploy:
+With the matching 0.1.5 source checkout, install the Astro companion and React integration on the server-rendered site. Import `formPages` from `@emquix/quixforms-astro/pages` and add `formPages({ pluginId: "YOUR_INSTALLED_PLUGIN_ID" })` to the existing Astro integrations. Rebuild once. Sites already serving `/forms/[id]` can use that route.
+
+Open **Embed & setup** for the form, publish it, then copy the link to share or paste the iframe into a page that accepts HTML. Existing links and embeds pick up subsequent publications on the same URL.
+
+For direct placement inside an Astro page, import the component:
 
 ```astro
 ---

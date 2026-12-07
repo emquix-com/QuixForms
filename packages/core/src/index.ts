@@ -123,6 +123,26 @@ export const formSchema = z.strictObject({
   ),
 });
 export type Form = z.infer<typeof formSchema>;
+export function formEmbed(id: string, pluginId: string, title: string, siteUrl?: string) {
+  const path = "/forms/" + encodeURIComponent(id);
+  let url = path;
+  if (siteUrl) {
+    try {
+      const link = new URL(path, siteUrl);
+      if (link.protocol === "https:" || link.protocol === "http:") url = link.href;
+    } catch {
+      // A host without a usable site URL can still embed on its own pages.
+    }
+  }
+  const escape = (value: string) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  return {
+    url,
+    iframe: `<iframe src="${escape(url)}" title="${escape(title)}" width="100%" height="640" loading="lazy"></iframe>`,
+    component: `---\nimport Form from '@emquix/quixforms-astro/Form.astro';\n---\n<Form id="${id}" pluginId=${JSON.stringify(pluginId)} />`,
+    setup: `import { formPages } from '@emquix/quixforms-astro/pages';\n// Add to integrations in astro.config.mjs:\nformPages({ pluginId: ${JSON.stringify(pluginId)} })`,
+  };
+}
 export type Field = Form["fields"][number];
 export function dependencies(r?: Rule): string[] {
   return !r ? [] : "rules" in r ? r.rules.flatMap(dependencies) : [r.field];

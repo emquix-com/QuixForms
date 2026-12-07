@@ -8,7 +8,7 @@ import {
 import { FormView } from "@emquix/quixforms-astro";
 import { Modal } from "./modal";
 
-export type LibraryForm = { id: string; data: { current: Form } };
+export type LibraryForm = { id: string; data: { current: Form; live?: Form } };
 const categories: Record<TemplateId, string> = {
   blank: "Essentials",
   contact: "Essentials",
@@ -272,7 +272,7 @@ export function FormLibrary({
                       </td>
                       <td>
                         <span className="qf-status-badge">
-                          {data.current.status}
+                          {data.live ? "Unpublished changes" : data.current.status}
                         </span>
                       </td>
                       <td>{data.current.fields.length}</td>

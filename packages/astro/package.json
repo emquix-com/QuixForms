@@ -11,6 +11,10 @@
   "exports": {
     ".": "./src/index.tsx",
     "./Form.astro": "./src/Form.astro",
+    "./pages": {
+      "types": "./src/pages.d.mts",
+      "import": "./src/pages.mjs"
+    },
     "./style.css": "./src/style.css"
   },
   "files": [

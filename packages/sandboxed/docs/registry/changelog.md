@@ -1,8 +1,10 @@
 # Changelog
 
-## 0.1.5 — email delivery history
+## 0.1.5 — working drafts, embedding and email history
 
 - Inspect individual notifications and manually retry a failed email from the sandboxed inbox. Each retry uses the original recipient, subject and submitted answers.
+- Save and restore working drafts while the last published form continues accepting submissions. Choose **Publish changes** to update the visitor form.
+- Copy a form link, HTML iframe or Astro component from **Embed & setup**. The companion can serve all published forms from a single route.
 
 ## 0.1.4 — sandboxed Core on EmDash 1.5.x through 1.7.x
 

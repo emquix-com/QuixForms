@@ -191,12 +191,19 @@ can be completed/reset locally: this must create no entry or email.
 
 Settings has General, Notifications, Confirmations, Appearance, Spam Protection
 and Revisions sections. Verify changes survive switching sections and saving.
-Drafts autosave after valid edits; published forms require explicit saves. Publish
-and Unpublish must only change status after a successful Core save. A rejected
-save must preserve local edits. Undo must preserve publication status. Revision
-restoration blocks competing edits and reopens the restored definition as a draft.
+In Advanced, new drafts autosave after valid edits. For a live form, save a field
+or notification change to the working draft and reopen it in Core. Check the
+public page in a separate visitor session and submit against the previous fields.
+Publish changes and verify the same URL now shows the new fields. Restore a
+revision to the working draft and confirm the last publication still accepts
+submissions. Unpublish and verify both public definition and submit become unavailable.
 
-Embed shows the actual Astro import/component and a configuration checklist.
+With the matching companion installed, register `formPages({ pluginId })` from
+`@emquix/quixforms-astro/pages` alongside React in Astro's integrations and rebuild.
+Use either this integration or the example page to serve `/forms/[id]`. In **Embed
+& setup**, open the generated link and paste the iframe into an HTML page. Submit
+as a visitor and confirm the entry belongs to the same form. Check the component
+snippet includes the installed Core plugin ID.
 Missing Turnstile keys must be reported accurately. Configuration presence does
 not establish working CAPTCHA/email delivery. Check keyboard focus inside the
 dialog and return to the opening button after Escape.

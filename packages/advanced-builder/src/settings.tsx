@@ -58,7 +58,7 @@ export function Settings({
   form: Form;
   revision: string | null;
   onChange: (f: Form) => void;
-  onRestored: (f: Form, revision: string) => void;
+  onRestored: (f: Form, revision: string, unpublishedChanges: boolean) => void;
   onClose: () => void;
   busy: boolean;
   onRestoringChange: (value: boolean) => void;
@@ -144,7 +144,7 @@ export function Settings({
               </strong>
               <p>
                 {form.status === "published"
-                  ? "Saving updates the live form immediately. Unpublish before making changes you want to keep private."
+                  ? "Save settings to the working draft. Publish changes to update the live form."
                   : "Drafts are private. Use Publish when you are ready to make the form available."}
               </p>
             </div>
@@ -354,8 +354,8 @@ export function Settings({
           <div className="qf-settings-card">
             <h2>Saved revisions</h2>
             <p>
-              Restore an earlier definition as a draft. This unpublishes the
-              form; existing entries are retained.
+              Restore an earlier definition to the working draft. Publish it
+              when you want visitors to see that version.
             </p>
             {historyLoading ? (
               <p>Loading revisions…</p>
@@ -377,7 +377,7 @@ export function Settings({
                   onClick={async () => {
                     if (
                       !window.confirm(
-                        "Restore this revision as a draft? Current unsaved changes will be discarded and the form unpublished.",
+                        "Replace the working draft with this revision? Unsaved edits will be discarded. Visitors keep seeing the last publication.",
                       )
                     )
                       return;
@@ -394,7 +394,7 @@ export function Settings({
                           "Revision conflict. Reload before restoring.",
                         );
                       const row = await api("read?id=" + form.id);
-                      onRestored(row.value.current, row.revision);
+                      onRestored(row.value.current, row.revision, !!row.value.live);
                       onClose();
                     } catch (error) {
                       setMessage(

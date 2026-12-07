@@ -21,7 +21,15 @@ import { listEntries, readEntry, updateEntry, entriesCsv } from "./entries";
 export type RecordForm = {
   current: Form;
   history: Form[];
+  /** Private edits to a live form. Older Core versions only serve current. */
+  draft?: Form;
 };
+function publishedForm(record: RecordForm | null) {
+  return record?.current.status === "published" ? record.current : null;
+}
+function editorView({ current, draft, history }: RecordForm) {
+  return { current: draft ?? current, live: draft ? current : undefined, history };
+}
 async function captchaSettings(ctx: PluginContext) {
   const [site, secret] = await Promise.all([
     ctx.settings.get<string>("turnstileSiteKey"),
@@ -34,37 +42,57 @@ async function captchaSettings(ctx: PluginContext) {
     ? { siteKey: site.trim(), secret: secret.trim() }
     : null;
 }
-export const forms = (ctx: PluginContext) =>
+const forms = (ctx: PluginContext) =>
   ctx.storage.forms as StorageCollection<RecordForm>;
+export async function readForm(ctx: PluginContext, id: string) {
+  const row = await forms(ctx).getVersioned(id);
+  return row && { ...row, value: editorView(row.value) };
+}
+export async function listForms(ctx: PluginContext, limit: number, cursor?: string) {
+  const page = await forms(ctx).query({limit, cursor});
+  return { ...page, items: page.items.map(row => ({...row, data: editorView(row.data)})) };
+}
 export async function save(ctx: PluginContext, input: unknown) {
   const p = z
     .strictObject({
       form: z.unknown(),
       revision: z.nullable(z.string().check(z.maxLength(128))),
+      action: z.optional(z.enum(["draft", "publish", "unpublish"])),
     })
     .parse(input);
   const form = parseForm(p.form);
   const old = await forms(ctx).getVersioned(form.id);
   if ((old?.revision ?? null) !== p.revision)
     return { ok: false as const, error: "CONFLICT" };
+  if (old && (old.value.current.schemaVersion !== 1 ||
+      (old.value.draft && old.value.draft.schemaVersion !== 1) ||
+      old.value.history.some(snapshot => snapshot.schemaVersion !== 1)))
+    return { ok: false as const, error: "UNSUPPORTED_VERSION" };
+  const live = publishedForm(old?.value ?? null);
+  // Older clients signal first publication or withdrawal by changing status.
+  const action = p.action ?? (form.status === "published" && !live ? "publish"
+    : form.status === "draft" && live ? "unpublish" : "draft");
+  form.status = action === "publish" || (action === "draft" && live) ? "published" : "draft";
   const history = [
     ...(old?.value.history ?? []),
-    ...(old ? [old.value.current] : []),
+    ...(old ? [old.value.draft ?? old.value.current] : []),
   ].slice(-10);
+  const record: RecordForm = { current: form, history };
+  if (action === "draft" && live && JSON.stringify(form) !== JSON.stringify(live)) {
+    record.current = live;
+    record.draft = form;
+  }
   // Host conditional writes cap the complete document at 1 MiB, including history.
   while (
     history.length &&
-    new TextEncoder().encode(JSON.stringify({ current: form, history }))
+    new TextEncoder().encode(JSON.stringify(record))
       .byteLength >
       900 * 1024
   )
     history.shift();
-  const result = await forms(ctx).compareAndSet(form.id, p.revision, {
-    current: form,
-    history,
-  });
+  const result = await forms(ctx).compareAndSet(form.id, p.revision, record);
   return result.applied
-    ? { ok: true as const, revision: result.revision }
+    ? { ok: true as const, revision: result.revision, unpublishedChanges: !!record.draft }
     : { ok: false as const, error: "CONFLICT" };
 }
 export async function duplicateForm(ctx: PluginContext, input: unknown) {
@@ -74,7 +102,7 @@ export async function duplicateForm(ctx: PluginContext, input: unknown) {
       revision: z.string().check(z.minLength(1)).check(z.maxLength(128)),
     })
     .parse(input);
-  const row = await forms(ctx).getVersioned(q.id);
+  const row = await readForm(ctx, q.id);
   if (!row || row.revision !== q.revision)
     return { ok: false as const, error: "CONFLICT" };
   const form = {
@@ -108,13 +136,13 @@ const plugin: SandboxedPlugin = {
       permission: "plugins:manage",
       handler: async (r, c) => {
         const p = z.object({ cursor: z.optional(z.string()) }).parse(r.input);
-        return forms(c).query({ limit: 20, cursor: p.cursor });
+        return listForms(c, 20, p.cursor);
       },
     },
     read: {
       methods: ["GET", "POST"],
       permission: "plugins:manage",
-      handler: async (r, c) => forms(c).getVersioned(formId.parse(r.input).id),
+      handler: async (r, c) => readForm(c, formId.parse(r.input).id),
     },
     save: {
       methods: ["POST"],
@@ -163,6 +191,7 @@ const plugin: SandboxedPlugin = {
         return save(c, {
           form: { ...snapshot, status: "draft" },
           revision: q.revision,
+          action: "draft",
         });
       },
     },
@@ -184,8 +213,9 @@ const plugin: SandboxedPlugin = {
         const p = formId.safeParse(r.input);
         if (!p.success) return { ok: false };
         const data = await forms(c).get(p.data.id);
-        if (data?.current.status !== "published") return { ok: false };
-        const { notifications, ...form } = data.current;
+        const published = publishedForm(data);
+        if (!published) return { ok: false };
+        const { notifications, ...form } = published;
         const captcha = await captchaSettings(c);
         return {
           ok: true,
@@ -213,7 +243,8 @@ const plugin: SandboxedPlugin = {
           return { ok: false, error: "INVALID_SUBMISSION" };
         const x = p.data;
         const stored = await forms(c).get(x.id);
-        if (stored?.current.status !== "published")
+        const form = publishedForm(stored);
+        if (!form)
           return { ok: false, error: "UNAVAILABLE" };
         if (
           !(await allowSubmission(
@@ -225,7 +256,6 @@ const plugin: SandboxedPlugin = {
           ))
         )
           return { ok: false, error: "RATE_LIMIT" };
-        const form = stored.current;
         const checked = validate(form, x.values);
         if (Object.keys(checked.errors).length)
           return { ok: false, error: "VALIDATION", errors: checked.errors };

@@ -1,23 +1,25 @@
 import React, { useState } from "react";
-import type { Form } from "@emquix/quixforms-engine";
+import { formEmbed, type Form } from "@emquix/quixforms-engine";
 import { Modal } from "./modal";
 import { useSetupStatus } from "./setup";
 export function EmbedDialog({
   form,
   dirty,
+  unpublishedChanges,
   busy,
   onPublish,
   onClose,
 }: {
   form: Form;
   dirty: boolean;
+  unpublishedChanges: boolean;
   busy: boolean;
   onPublish: () => Promise<boolean>;
   onClose: () => void;
 }) {
   const { status, error } = useSetupStatus();
   const [message, setMessage] = useState("");
-  const code = `---\nimport Form from '@emquix/quixforms-astro/Form.astro';\n---\n<Form id="${form.id}" />`;
+  const share = formEmbed(form.id, "quixforms", form.title, window.location.origin);
   async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -38,12 +40,12 @@ export function EmbedDialog({
           </strong>
           <p>
             {form.status === "published"
-              ? dirty
-                ? "You have newer unsaved edits. Save them before sharing."
+              ? dirty || unpublishedChanges
+                ? "Visitors see the last published version. Publish changes when the draft is ready."
                 : "Your saved definition is available to the public renderer."
               : "Drafts are private. Publish when you are ready to share."}
           </p>
-          {form.status === "draft" && (
+          {(form.status === "draft" || dirty || unpublishedChanges) && (
             <button
               className="qf-primary"
               disabled={busy}
@@ -55,7 +57,7 @@ export function EmbedDialog({
                   );
               }}
             >
-              {busy ? "Publishing…" : "Publish form"}
+              {busy ? "Publishing…" : form.status === "draft" ? "Publish form" : "Publish changes"}
             </button>
           )}
         </li>
@@ -83,26 +85,30 @@ export function EmbedDialog({
           </a>
         </li>
         <li>
-          <strong>Add the form to a page</strong>
+          <strong>Share or embed</strong>
+          <p>Once the companion form page is installed, share the link or paste the iframe into an HTML block.</p>
+          <a href={share.url} target="_blank" rel="noreferrer">{share.url}</a>
+          <pre tabIndex={0}><code>{share.iframe}</code></pre>
+          <div className="qf-inline-actions">
+            <button onClick={() => void copy(share.url)}>Copy form link</button>
+            <button onClick={() => void copy(share.iframe)}>Copy iframe</button>
+          </div>
+          <details>
+          <summary>Astro setup and component</summary>
+          <p>Add the form pages integration once and rebuild the server-rendered site. Skip this step if your site already serves /forms/[id].</p>
+          <pre tabIndex={0}><code>{share.setup}</code></pre>
           <p>
             Install the Astro companion once, place this component on a
             server-rendered page, and rebuild your site.
           </p>
           <pre tabIndex={0}>
-            <code>{code}</code>
+            <code>{share.component}</code>
           </pre>
           <div className="qf-inline-actions">
-            <button onClick={() => void copy(code)}>Copy embed code</button>
+            <button onClick={() => void copy(share.component)}>Copy embed code</button>
             <button onClick={() => void copy(form.id)}>Copy form ID</button>
           </div>
-          <p>
-            If the dynamic companion route is installed, your form is available
-            at{" "}
-            <a href={"/forms/" + form.id} target="_blank" rel="noreferrer">
-              /forms/{form.id}
-            </a>
-            . Publishing does not install that route.
-          </p>
+          </details>
         </li>
       </ol>
       <p className="qf-muted">

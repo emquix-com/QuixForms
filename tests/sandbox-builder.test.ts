@@ -20,6 +20,7 @@ function fixture(form = template("sample"), configured = false) {
     revision = 1;
   const secret = "private-test-secret-do-not-display";
   const context = {
+    site: {url: "https://forms.example.test"},
     plugin: {id: "r_registry_install", version: "0.1.1"},
     settings: {
       get: async (key: string) =>
@@ -143,11 +144,32 @@ it("shows bounded dashboard counts and setup guidance without exposing credentia
     expect(launch).toContain("r_registry_install");
     expect(launch).not.toContain("/plugins/quixforms/definition");
     expect(launch).toContain("@emquix/quixforms-astro/Form.astro");
+    expect(launch).toContain("https://forms.example.test/forms/sample");
+    expect(launch).toContain("<iframe");
     expect(launch).toContain(
       configured ? "verify a real submission" : "forms work without CAPTCHA",
     );
     expect(f.revision()).toBe("1");
   }
+});
+it("keeps a legacy publication live across settings edits and publishes explicitly", async () => {
+  const form = template("sample", "Original title");
+  form.status = "published";
+  const f = fixture(form);
+  const saved = await f.act("settings:sample:1", {
+    title: "Private title", confirmation: "Private confirmation", appearance: "modern",
+  });
+  expect(JSON.stringify(saved)).toContain("Publish changes");
+  expect(f.record()).toMatchObject({
+    draft: {title: "Private title"}, current: {title: "Original title"},
+  });
+  await f.act("publish:sample:1");
+  expect(f.revision()).toBe("2");
+  await f.act("publish:sample:2");
+  expect(f.record()).not.toHaveProperty("draft");
+  expect(f.record().current).toMatchObject({title: "Private title", status: "published"});
+  await f.act("unpublish:sample:3");
+  expect(f.record().current.status).toBe("draft");
 });
 it("opens one focused field, clamps pagination, and preserves saved input identity on revision-only changes", async () => {
   const form = template("sample");

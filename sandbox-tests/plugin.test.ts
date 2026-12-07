@@ -43,7 +43,7 @@ it("edits numeric bounds through the focused Block Kit builder without losing ru
         max: "10",
       },
     });
-    const read = await host.invokeRoute("read", { id: "quantities" });
+    const read = await host.invokeRoute("read", { id: "quantities" }) as { revision: string };
     expect(read).toMatchObject({
       value: {
         current: {
@@ -60,6 +60,9 @@ it("edits numeric bounds through the focused Block Kit builder without losing ru
           ],
         },
       },
+    });
+    await host.invokeRoute("admin", {
+      type: "block_action", action_id: `publish:quantities:${encodeURIComponent(read.revision)}::0`,
     });
     expect(
       await host.invokeRoute("submit", {
@@ -110,13 +113,21 @@ it("creates, publishes, reads and rejects invalid submissions across the sandbox
     };
     expect(
       await host.invokeRoute("save", {
-        form: { ...form, title: "Changed" },
+        form: { ...form, title: "Changed", fields: [{ id: "phone", type: "text", label: "Phone", required: true }] },
         revision: initial.revision,
       }),
     ).toMatchObject({ ok: true });
     const current = (await host.invokeRoute("read", { id: "contact" })) as {
       revision: string;
     };
+    expect(await host.invokeRoute("definition", { id: "contact" })).toMatchObject({
+      ok: true, form: {title: "Contact", fields: [{id: "email"}]},
+    });
+    expect(await host.invokeRoute("submit", {
+      id: "contact", key: crypto.randomUUID(), values: {email: "visitor@example.test"},
+    })).toMatchObject({ok: true});
+    expect(await host.invokeRoute("save", {form, revision: initial.revision, action: "publish"}))
+      .toMatchObject({ok: false, error: "CONFLICT"});
     expect(
       await host.invokeRoute("revisions/restore", {
         id: "contact",
@@ -132,11 +143,20 @@ it("creates, publishes, reads and rejects invalid submissions across the sandbox
       }),
     ).toMatchObject({ ok: true });
     expect(await host.invokeRoute("read", { id: "contact" })).toMatchObject({
-      value: { current: { title: "Contact", status: "draft" } },
+      value: { current: { title: "Contact", status: "published" } },
     });
     expect(
       await host.invokeRoute("definition", { id: "contact" }),
-    ).toMatchObject({ ok: false });
+    ).toMatchObject({ ok: true, form: {title: "Contact"} });
+    const restored = await host.invokeRoute("read", {id: "contact"}) as {revision: string};
+    const published = await host.invokeRoute("save", {
+      form: {...form, title: "New live title"}, revision: restored.revision, action: "publish",
+    }) as {revision: string};
+    expect(await host.invokeRoute("definition", {id: "contact"}))
+      .toMatchObject({ok: true, form: {title: "New live title"}});
+    expect(await host.invokeRoute("save", {form, revision: published.revision, action: "unpublish"}))
+      .toMatchObject({ok: true});
+    expect(await host.invokeRoute("definition", {id: "contact"})).toMatchObject({ok: false});
   } finally {
     await host.dispose();
   }

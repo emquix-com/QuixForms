@@ -135,24 +135,25 @@ test("publishing preserves edits made in flight and undo never silently unpublis
     "Newer edits are still unsaved",
   );
   await expect(
-    page.getByRole("button", { name: "Save published", exact: true }),
+    page.getByRole("button", { name: "Save draft", exact: true }),
   ).toBeEnabled();
   await page.clock.fastForward(2000);
   expect(saves).toHaveLength(1);
   expect(saves[0].form.status).toBe("published");
   expect(saves[0].form.fields[0].label).toBe("Your name");
   await page
-    .getByRole("button", { name: "Save published", exact: true })
+    .getByRole("button", { name: "Save draft", exact: true })
     .click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   expect(saves[1]).toMatchObject({
+    action: "draft",
     revision: "2",
     form: { status: "published" },
   });
   expect(saves[1].form.fields[0].label).toBe("Changed while publishing");
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await page
-    .getByRole("button", { name: "Save published", exact: true })
+    .getByRole("button", { name: "Save draft", exact: true })
     .click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   expect(saves[2].form.status).toBe("published");
@@ -185,9 +186,10 @@ test("publish conflicts retain the draft and embed dialog reports setup without 
   await expect(
     dialog.getByText("Turnstile keys are configured.", { exact: false }),
   ).toBeVisible();
-  await expect(dialog.locator("code")).toContainText(
-    "@emquix/quixforms-astro/Form.astro",
-  );
+  await expect(dialog.getByRole("link", { name: /\/forms\// })).toBeVisible();
+  await expect(dialog.locator("code").filter({hasText: "<iframe"})).toBeVisible();
+  await dialog.getByText("Astro setup and component").click();
+  await expect(dialog.locator("code").filter({hasText: "@emquix/quixforms-astro/Form.astro"})).toBeVisible();
   await page.keyboard.press("Tab");
   expect(
     await dialog.evaluate((element) =>

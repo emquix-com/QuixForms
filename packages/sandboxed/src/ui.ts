@@ -14,7 +14,7 @@ import {
   token,
   labels,
 } from "./builder-ui";
-import { forms, save, duplicateForm } from "./plugin";
+import { readForm, save, duplicateForm } from "./plugin";
 import {
   createTemplate,
   templateCatalog,
@@ -66,7 +66,7 @@ const renderAdmin: Extract<
       );
     if (op === "logicview" || op === "logicupdate")
       return await logicAction(c, a.action_id!, v);
-    const row = await forms(c).getVersioned(id);
+    const row = await readForm(c, id);
     if (!row) return overview(c);
     const f: Form = structuredClone(row.value.current);
     if (op === "open") return editor(c, id, page);
@@ -80,7 +80,7 @@ const renderAdmin: Extract<
           { type: "header", text: "Saved revisions" },
           {
             type: "section",
-            text: "Restore creates a draft and unpublishes the form. Existing submissions are retained.",
+            text: "Restore a revision to the working draft. Visitors keep seeing the last publication.",
           },
           ...row.value.history.map((snapshot, index) => ({
             type: "section" as const,
@@ -92,7 +92,7 @@ const renderAdmin: Extract<
               ),
               confirm: {
                 title: "Restore revision?",
-                text: "The current form will become a draft. Publish it again when ready.",
+                text: "Replace the working draft with this revision?",
                 confirm: "Restore",
                 deny: "Cancel",
               },
@@ -217,6 +217,7 @@ const renderAdmin: Extract<
         "addnotification",
         "createnotification",
         "publish",
+        "unpublish",
         "settings",
         "add",
         "field",
@@ -258,6 +259,7 @@ const renderAdmin: Extract<
       const result = await save(c, {
         form: { ...restored, status: "draft" },
         revision: row.revision,
+        action: "draft",
       });
       return editor(
         c,
@@ -312,8 +314,8 @@ const renderAdmin: Extract<
         subject: z.string().parse(v.subject),
         ...(typeof v.body === "string" ? { body: v.body } : {}),
       });
-    else if (op === "publish")
-      f.status = f.status === "draft" ? "published" : "draft";
+    else if (op === "publish" || op === "unpublish")
+      f.status = op === "publish" ? "published" : "draft";
     else if (op === "settings") {
       f.title = z.string().parse(v.title);
       f.confirmation = z.string().parse(v.confirmation);
@@ -367,7 +369,8 @@ const renderAdmin: Extract<
           [f.fields[index], f.fields[target]] = [f.fields[target], x];
       }
     } else throw new Error("Missing field");
-    const result = await save(c, { form: f, revision: row.revision });
+    const result = await save(c, { form: f, revision: row.revision,
+      action: op === "publish" || op === "unpublish" ? op : "draft" });
     return editor(
       c,
       id,

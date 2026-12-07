@@ -5,9 +5,9 @@ import type {
   FormField,
 } from "@emdash-cms/blocks";
 import type { PluginContext } from "emdash/plugin";
-import { fieldTypes, type Field, type Form } from "@emquix/quixforms-engine";
+import { fieldTypes, formEmbed, type Field, type Form } from "@emquix/quixforms-engine";
 import { templateCatalog } from "@emquix/quixforms-engine/templates";
-import { forms } from "./plugin";
+import { listForms, readForm } from "./plugin";
 
 export const labels: Record<Field["type"], string> = {
   text: "Single line text",
@@ -85,7 +85,7 @@ export async function overview(
   cursor?: string,
 ): Promise<BlockResponse> {
   const [page, protectedForm] = await Promise.all([
-    forms(c).query({ limit: 15, cursor }),
+    listForms(c, 15, cursor),
     spamStatus(c),
   ]);
   const published = page.items.filter(
@@ -179,7 +179,7 @@ export async function overview(
               ],
               rows: page.items.map(({ id, data }) => ({
                 title: data.current.title,
-                status: data.current.status,
+                status: data.live ? "Unpublished changes" : data.current.status,
                 fields: data.current.fields.length,
                 notifications: data.current.notifications.filter(
                   (n) => n.enabled !== false,
@@ -206,7 +206,7 @@ export async function editor(
   notice?: string,
   selectedId?: string,
 ): Promise<BlockResponse> {
-  const row = await forms(c).getVersioned(id);
+  const row = await readForm(c, id);
   if (!row) return overview(c);
   const f = row.value.current;
   const index = selectedId
@@ -323,22 +323,20 @@ export async function editor(
             {
               type: "banner" as const,
               variant: "alert" as const,
-              title: "You are editing a published form",
+              title: row.value.live ? "Unpublished changes" : "Form is live",
               description:
-                "Each saved change updates the visitor form immediately. Unpublish first if you want to edit privately.",
+                "Edits are saved to your working draft. Publish changes when visitors should see them.",
             },
           ]
         : []),
       {
         type: "actions",
         elements: [
-          {
-            ...button(
-              f.status === "draft" ? "Publish" : "Unpublish",
-              t("publish"),
-            ),
-            style: "primary",
-          },
+          ...(f.status === "draft" || row.value.live ? [{
+            ...button(f.status === "draft" ? "Publish" : "Publish changes", t("publish")),
+            style: "primary" as const,
+          }] : []),
+          ...(f.status === "published" ? [button("Unpublish", t("unpublish"))] : []),
           button("Duplicate saved form", t("duplicateform")),
         ],
       },
@@ -432,7 +430,7 @@ export async function settings(
   c: PluginContext,
   id: string,
 ): Promise<BlockResponse> {
-  const row = await forms(c).getVersioned(id);
+  const row = await readForm(c, id);
   if (!row) return overview(c);
   const f = row.value.current;
   return {
@@ -472,7 +470,7 @@ export async function outline(
   id: string,
   requestedPage = 0,
 ): Promise<BlockResponse> {
-  const row = await forms(c).getVersioned(id);
+  const row = await readForm(c, id);
   if (!row) return overview(c);
   const f = row.value.current;
   const page = Math.min(
@@ -572,10 +570,12 @@ export async function embed(
   c: PluginContext,
   id: string,
 ): Promise<BlockResponse> {
-  const row = await forms(c).getVersioned(id);
+  const row = await readForm(c, id);
   if (!row) return overview(c);
   const [protectedForm] = await Promise.all([spamStatus(c)]);
   const f = row.value.current;
+  const live = row.value.live ?? f;
+  const share = formEmbed(id, c.plugin.id, live.title, c.site?.url);
   return {
     blocks: [
       { type: "header", text: "Embed & setup" },
@@ -603,7 +603,7 @@ export async function embed(
           },
           {
             label: "Email notifications",
-            value: `${f.notifications.filter((n) => n.enabled !== false).length} enabled. Configure the site's email provider and verify delivery separately.`,
+            value: `${live.notifications.filter((n) => n.enabled !== false).length} enabled. Configure the site's email provider and verify delivery separately.`,
           },
         ],
       },
@@ -619,16 +619,17 @@ export async function embed(
       },
       {
         type: "section",
-        text: "Install the Astro companion once, then add this component to a server-rendered page and rebuild. Core manages forms and entries without the Advanced editor. The public page renderer still needs the Astro companion.",
+        text: "Share a link or paste the HTML into a page. Both use the companion form page and show the last published version.",
       },
+      { type: "code", code: share.url },
+      { type: "code", code: share.iframe },
+      { type: "section", text: "One-time setup for your site developer: install the Astro companion with React, add this integration and rebuild your server-rendered site. Sites with a working /forms/[id] route can keep it." },
+      { type: "code", language: "ts", code: share.setup },
+      { type: "section", text: "To place the form directly inside an Astro page, use this component." },
       {
         type: "code",
         language: "tsx",
-        code: `---\nimport Form from '@emquix/quixforms-astro/Form.astro';\n---\n<Form id="${id}" pluginId=${JSON.stringify(c.plugin.id)} />`,
-      },
-      {
-        type: "section",
-        text: `Use the pluginId above with registry installations. If your site has the dynamic companion route installed, open /forms/${id}. Publishing a form does not install that route. Public definition API: /_emdash/api/plugins/${encodeURIComponent(c.plugin.id)}/definition?id=${id}`,
+        code: share.component,
       },
       {
         type: "banner",

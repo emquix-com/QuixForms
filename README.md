@@ -40,7 +40,7 @@ The CLI is `node packages/installer/src/cli.mjs`. It accepts `--project` and `--
 
 Core's admin path is `/_emdash/admin/plugins/quixforms/forms`; Advanced is `/_emdash/admin/plugins/quixforms-advanced`. Turnstile is optional: without both keys, forms accept submissions without CAPTCHA. With both keys configured, submissions require successful verification. Configure it through plugin settings and configure EmDash's email transport separately. Core's eventual registry install will require no npm, but signed registry publication/installation is not yet verified.
 
-For public rendering, use `import Form from '@emquix/quixforms-astro/Form.astro'` and `<Form id="YOUR_FORM_ID" />` on a host with `@astrojs/react`. The component loads published definitions dynamically. See `examples/companion-page.astro` for a dynamic route. Initial native/renderer integration requires rebuilding and redeploying. Core cannot inject forms into an arbitrary theme.
+For public rendering, add the companion’s `formPages({ pluginId })` integration to a server-rendered Astro site with React, then rebuild and deploy once. Editors can share the form link or paste the iframe from **Embed & setup**. The Astro component remains available for themed pages. See the [companion setup](packages/astro/README.md).
 
 Core is the only data owner. Removing Advanced retains forms and entries. All packages remain private until publication approval.
 

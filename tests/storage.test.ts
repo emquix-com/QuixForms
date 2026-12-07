@@ -72,6 +72,19 @@ it("bounds UTF-8 revision history below the host single-document limit", async (
   expect(record.history.length).toBeLessThan(10);
 });
 import { duplicateForm } from "../packages/sandboxed/src/plugin";
+it("rejects a supported replacement for a stored future working or live schema", async () => {
+  const form = template("future");
+  const future = {...form, schemaVersion: 2, extra: "retain"};
+  for (const value of [{current: future, history: []}, {current: form, draft: future, history: []},
+    {current: form, history: [future]}]) {
+    const ctx = {storage: {forms: {
+      getVersioned: async () => ({revision: "1", value}),
+      compareAndSet: () => { throw new Error("unexpected write"); },
+    }}} as unknown as PluginContext;
+    expect(await save(ctx, {form, revision: "1", action: "publish"}))
+      .toMatchObject({ok: false, error: "UNSUPPORTED_VERSION"});
+  }
+});
 it("duplicates a saved form as a draft with preserved rules and fresh history, without touching entries", async () => {
   const source = template("source");
   source.status = "published";

@@ -33,6 +33,7 @@ export function Builder() {
     [help, setHelp] = useState(false),
     [fullscreen, setFullscreen] = useState(false);
   const [past, setPast] = useState<Form[]>([]),
+    [unpublishedChanges, setUnpublishedChanges] = useState(false),
     [future, setFuture] = useState<Form[]>([]),
     [message, setMessage] = useState(""),
     [dirty, setDirty] = useState(false),
@@ -115,7 +116,8 @@ export function Builder() {
       document.body.style.overflow = previous;
     };
   }, [fullscreen, form?.id]);
-  function resetEditor(next: Form, rev: string | null, isDirty = false) {
+  function resetEditor(next: Form, rev: string | null, isDirty = false, pending = false) {
+    setUnpublishedChanges(pending);
     latest.current = next;
     setForm(next);
     setRevision(rev);
@@ -162,7 +164,8 @@ export function Builder() {
     setBusy(true);
     try {
       parseForm(snapshot);
-      const result = await api("save", { form: snapshot, revision });
+      const action = status === "published" ? "publish" : status === "draft" ? "unpublish" : "draft";
+      const result = await api("save", { form: snapshot, revision, action });
       if (!result.ok)
         throw new Error(
           result.error === "CONFLICT"
@@ -170,6 +173,7 @@ export function Builder() {
             : "Check the form configuration.",
         );
       setRevision(result.revision);
+      setUnpublishedChanges(!!result.unpublishedChanges);
       const newerEdits = latest.current !== original;
       if (status) {
         const next = newerEdits ? { ...latest.current!, status } : snapshot;
@@ -205,7 +209,7 @@ export function Builder() {
     try {
       const row = await api("read?id=" + encodeURIComponent(id));
       const next = parseForm(row.value.current);
-      resetEditor(next, row.revision);
+      resetEditor(next, row.revision, false, !!row.value.live);
       if (entries) setView("entries");
       return true;
     } catch {
@@ -399,6 +403,11 @@ export function Builder() {
           </button>
           <details className="qf-more-menu">
             <summary>More</summary>
+            {form.status === "published" && (
+              <button disabled={busy || view === "entries"} onClick={() => void persist("draft")}>
+                Unpublish
+              </button>
+            )}
             <button
               disabled={busy || dirty || !revision}
               onClick={() => void duplicateForm()}
@@ -407,12 +416,10 @@ export function Builder() {
             </button>
           </details>
           <button
-            disabled={busy || view === "entries"}
-            onClick={() =>
-              void persist(form.status === "draft" ? "published" : "draft")
-            }
+            disabled={busy || view === "entries" || (form.status === "published" && !dirty && !unpublishedChanges)}
+            onClick={() => void persist("published")}
           >
-            {form.status === "draft" ? "Publish" : "Unpublish"}
+            {form.status === "draft" ? "Publish" : "Publish changes"}
           </button>
           <button
             className="qf-primary"
@@ -425,7 +432,7 @@ export function Builder() {
                 ? "Saving…"
               : view === "settings"
                 ? "Save settings"
-                : "Save " + form.status}
+                : "Save draft"}
           </button>
         </div>
       </header>
@@ -444,7 +451,8 @@ export function Builder() {
       )}
       {form.status === "published" && (
         <div className="qf-published-note">
-          Published form: saved changes update the live form immediately.
+          {unpublishedChanges ? "Unpublished changes. " : "Form is live. "}
+          Save draft to keep editing privately. Publish changes to update the visitor form.
         </div>
       )}
       <div className="qf-pro-layout">
@@ -497,7 +505,7 @@ export function Builder() {
               busy={busy}
               onChange={change}
               onClose={() => setView("fields")}
-              onRestored={(next, rev) => resetEditor(next, rev)}
+              onRestored={(next, rev, pending) => resetEditor(next, rev, false, pending)}
               onRestoringChange={setRestoring}
             />
           )}
@@ -514,6 +522,7 @@ export function Builder() {
         <EmbedDialog
           form={form}
           dirty={dirty}
+          unpublishedChanges={unpublishedChanges}
           busy={busy}
           onPublish={() => persist("published")}
           onClose={() => setEmbed(false)}
@@ -529,9 +538,8 @@ export function Builder() {
           </p>
           <h3>Save and publish</h3>
           <p>
-            Drafts autosave after valid changes. Published forms update only
-            when you save. Publishing saves the current definition and makes it
-            available to your public renderer.
+            New drafts autosave after valid changes. For a live form, use Save draft
+            to keep editing privately. Publish changes updates the visitor form.
           </p>
           <h3>Keyboard shortcuts</h3>
           <dl>

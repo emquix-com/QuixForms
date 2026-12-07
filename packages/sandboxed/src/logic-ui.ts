@@ -2,7 +2,7 @@ import type { PluginContext } from "emdash/plugin";
 import type { Block, BlockResponse, ButtonElement } from "@emdash-cms/blocks";
 import * as z from "@emquix/quixforms-engine/schema";
 import type { Rule } from "@emquix/quixforms-engine";
-import { forms, save } from "./plugin";
+import { readForm, save } from "./plugin";
 const button = (label: string, action_id: string): ButtonElement => ({
   type: "button",
   label,
@@ -77,7 +77,7 @@ export async function logicAction(
       .parse(n),
   );
   if (path.length > 4) throw new Error("Rule editor depth exceeded");
-  const row = await forms(c).getVersioned(id);
+  const row = await readForm(c, id);
   if (!row) throw new Error("Missing form");
   const form = structuredClone(row.value.current);
   const notificationIndex =
