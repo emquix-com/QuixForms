@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.json",
+  // Use the host declarations from the harness version under test.
+  "compilerOptions": {
+    "paths": {
+      "emdash": ["./node_modules/emdash/dist/index.d.mts"],
+      "emdash/plugin": ["./node_modules/emdash/dist/plugin-types.d.mts"],
+      "@emdash-cms/blocks": ["./node_modules/@emdash-cms/blocks/dist/index.d.ts"],
+      "zod": ["./node_modules/zod"]
+    }
+  },
+  "include": ["../packages/sandboxed/src/**/*.ts"]
+}

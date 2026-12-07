@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 — EmDash 1.5.x through 1.7.x registry candidate
+
+Sandboxed Core adds support for EmDash 1.5.x, 1.6.x and 1.7.x alongside the existing 1.3.x range starting at 1.3.1. Core passed the typecheck and Worker Loader integration suite on EmDash 1.5.0, 1.6.0 and 1.7.0.
+
 ## 0.1.3 — registry screenshot gallery
 
 Added real screenshots of the sandboxed form builder and submissions inbox using synthetic data on a disposable registry-installed EmDash site. No runtime, permission or host compatibility changes.

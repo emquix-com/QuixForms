@@ -1,6 +1,35 @@
 # QuixForms release verification
 
-Updated 2026-11-21. **Sandboxed 0.1.2 is published and passed registry assessment; the featured banner and Forms icon render on the public listing.** The previous 0.1.1 passed installation/update verification. No npm package or GitHub release has been published. The historical acceptance gaps below remain separate from registry publication.
+## 2026-12-07 — EmDash 1.5.x through 1.7.x compatibility candidate
+
+Sandboxed Core 0.1.4 declares `>=1.3.1 <1.4.0 || >=1.5.0 <1.8.0` for registry
+installs and updates. The native Advanced editor and installer target 1.3.1.
+Registry publication awaits release approval. Signed installations on the new
+host versions and a deployed Cloudflare Worker remain unverified.
+
+Each run used the matching EmDash, Block Kit and Cloudflare adapter, with the
+official local Worker Loader and D1 harness.
+
+| EmDash host | Official plugin-test | Core typecheck | Integration tests |
+|---|---|---|---|
+| 1.5.0 | 0.2.12 | Passed | 8/8 |
+| 1.6.0 | 0.2.13 | Passed | 8/8 |
+| 1.7.0 | 0.2.14 | Passed | 8/8 |
+
+- The 1.6.0 and 1.7.0 registry clients accepted the widened range for 1.6.0,
+  1.6.1, 1.7.0 and 1.7.1 and rejected 1.3.0, 1.4.0 and 1.8.0. The Worker
+  Loader tests exercised submission storage, exports, admin permissions and stale edits.
+- Plugin CLIs 0.13.4 and 0.13.8 validated the updated release manifest.
+  The workspace typecheck on 1.3.1, all 88 unit tests and all 16 Chromium
+  fixture tests passed.
+- The official CLI validated and built the 25,503-byte registry archive.
+  Its manifest identifies Core 0.1.4. The archived backend is byte-for-byte
+  identical to the downloaded 0.1.2 backend (77,612 bytes). The local 0.1.4
+  archive SHA-256 is `8826d7bac69cc82353ebaa922f175fc65f369bfc3c214849f93f39e3ad08b66d`.
+
+## Registry status recorded on 2026-11-21
+
+**Sandboxed 0.1.2 is published and passed registry assessment; the featured banner and Forms icon render on the public listing.** The previous 0.1.1 passed installation/update verification. No npm package or GitHub release has been published. The historical acceptance gaps below remain separate from registry publication.
 
 **Screenshot update:** 0.1.3 and its two gallery images are uploaded and verified,
 but the registry assessment ended in `error` / `required-coverage-unavailable`.

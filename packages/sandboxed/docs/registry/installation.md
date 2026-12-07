@@ -2,9 +2,9 @@
 
 ## Sandboxed Core
 
-On EmDash 1.3.x (tested on 1.3.1) with the official sandbox enabled, open Registry, find **QuixForms** by **@emquix.com**, review permissions and install.
+Sandboxed Core 0.1.4 supports EmDash 1.5.x, 1.6.x and 1.7.x, plus 1.3.x starting at 1.3.1. Enable the official sandbox, open Registry, find **QuixForms** by **@emquix.com**, review permissions and install a compatible release.
 
-Open **QuixForms** in the sidebar to create, edit and publish forms. Advanced is optional.
+Open **QuixForms** in the sidebar to create, edit and publish forms. The optional native Advanced editor and its installer target EmDash 1.3.1.
 
 ## Public forms require a renderer
 

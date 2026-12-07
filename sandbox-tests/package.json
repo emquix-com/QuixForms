@@ -3,15 +3,17 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "pretest": "tsc -p tsconfig.core.json",
     "test": "vitest run"
   },
   "devDependencies": {
-    "@emdash-cms/plugin-test": "0.2.10",
+    "@emdash-cms/plugin-test": "0.2.12",
+    "typescript": "5.9.3",
     "vite": "8.3.5",
     "vitest": "4.1.12"
   },
   "overrides": {
-    "zod": "4.6.6",
+    "zod": "4.6.7",
     "miniflare": {
       "undici": "7.30.1"
     }

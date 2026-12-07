@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 — sandboxed Core on EmDash 1.5.x through 1.7.x
+
+- Added EmDash 1.5.x, 1.6.x and 1.7.x to the registry install and update range. Existing EmDash 1.3.x sites from 1.3.1 remain eligible.
+
 ## 0.1.3 — screenshot gallery
 
 - Added real screenshots of the sandboxed builder and submissions inbox.

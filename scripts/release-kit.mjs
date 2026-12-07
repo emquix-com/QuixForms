@@ -11,7 +11,9 @@ import { join, resolve, basename } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 const stage = mkdtempSync(join(tmpdir(), "quixforms-kit-"));
-const root = join(stage, "quixforms-0.1.3-manual-test");
+const { version } = JSON.parse(readFileSync("packages/sandboxed/package.json", "utf8"));
+const kitName = `quixforms-${version}-manual-test`;
+const root = join(stage, kitName);
 try {
   mkdirSync(join(root, "artifacts"), { recursive: true });
   const artifacts = JSON.parse(
@@ -19,11 +21,11 @@ try {
   );
   for (const item of artifacts)
     cpSync(join("artifacts", item.file), join(root, "artifacts", item.file));
-  const bundle = "quixforms-0.1.3.tar.gz";
+  const bundle = `quixforms-${version}.tar.gz`;
   cpSync(join("artifacts", bundle), join(root, "artifacts", bundle));
   artifacts.push({
     package: "@emquix.com/quixforms (registry bundle)",
-    version: "0.1.3",
+    version,
     file: bundle,
     sha256: createHash("sha256")
       .update(readFileSync(join("artifacts", bundle)))
@@ -49,7 +51,7 @@ try {
     join(root, "BUILD-INFO.json"),
     JSON.stringify(
       {
-        version: "0.1.3",
+        version,
         stage: "manual acceptance artifact; see release report for registry status",
         commit: execFileSync("git", ["rev-parse", "HEAD"], {
           encoding: "utf8",
@@ -63,13 +65,13 @@ try {
       2,
     ),
   );
-  const destination = resolve("artifacts/quixforms-0.1.3-manual-test.tar.gz");
+  const destination = resolve("artifacts", kitName + ".tar.gz");
   execFileSync("tar", [
     "-czf",
     destination,
     "-C",
     stage,
-    "quixforms-0.1.3-manual-test",
+    kitName,
   ]);
   console.log(destination);
   console.log(
